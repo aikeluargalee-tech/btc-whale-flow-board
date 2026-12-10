@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BTC Whale-Flow Board</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --border: #232f45;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --green: #16c784;
+      --red: #ea3943;
+      --amber: #f5b942;
+      --blue: #3b82f6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 14px;
+      max-width: 1120px;
+      margin: 0 auto;
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    h1 { font-size: 1.2rem; letter-spacing: 0.4px; }
+    .meta { font-size: 0.78rem; color: var(--muted); }
+    .btn {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .btn:hover { background: #293850; }
+    .banner {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--blue);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .price-box { font-size: 1.6rem; font-weight: 700; }
+    .price-sub { font-size: 0.85rem; margin-left: 6px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+    .b-green { background: rgba(22,199,132,0.18); color: var(--green); border: 1px solid rgba(22,199,132,0.4); }
+    .b-red { background: rgba(234,57,67,0.18); color: var(--red); border: 1px solid rgba(234,57,67,0.4); }
+    .b-amber { background: rgba(245,185,66,0.18); color: var(--amber); border: 1px solid rgba(245,185,66,0.4); }
+    .b-muted { background: rgba(139,155,180,0.14); color: var(--muted); border: 1px solid rgba(139,155,180,0.3); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 13px;
+    }
+    .card h2 {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+      letter-spacing: 0.6px;
+    }
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      border-bottom: 1px dashed rgba(35,47,69,0.6);
+      font-size: 0.86rem;
+    }
+    .kv:last-child { border-bottom: none; }
+    .pos { color: var(--green); font-weight: 600; }
+    .neg { color: var(--red); font-weight: 600; }
+    .warn { color: var(--amber); font-weight: 600; }
+    .row-item {
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(35,47,69,0.7);
+      font-size: 0.84rem;
+    }
+    .row-item:last-child { border-bottom: none; }
+    .row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 3px;
+      gap: 8px;
+    }
+    .row-desc { font-size: 0.77rem; color: var(--muted); }
+    #chart-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 14px;
+    }
+    #flow-chart { width: 100%; height: 520px; }
+    @media (max-width: 600px) {
+      #flow-chart { height: 460px; }
+      .price-box { font-size: 1.35rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>BTC WHALE-FLOW BOARD</h1>
+      <div class="meta" id="meta-line">Loading closed 4H telemetry...</div>
+    </div>
+    <button class="btn" id="copy-btn">Copy AI Snapshot</button>
+  </header>
+
+  <section class="banner" id="regime-banner">
+    <div>
+      <div class="price-box">
+        <span id="spot-price">$--</span>
+        <span class="price-sub" id="price-24h">--%</span>
+      </div>
+      <div class="meta" id="div-line">--</div>
+    </div>
+    <div style="text-align:right">
+      <span class="badge b-muted" id="regime-badge">--</span>
+      <div class="meta" style="margin-top:6px" id="posture-line">--</div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>3-Tranche Distribution Exit Matrix</h2>
+      <div id="dist-list"></div>
+    </div>
+    <div class="card">
+      <h2>4-Stage Re-Entry Gate (Exhaustion)</h2>
+      <div id="reentry-list"></div>
+    </div>
+  </section>
+
+  <section id="chart-wrap">
+    <div id="flow-chart"></div>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <h2>Spot vs. Perp Slopes (Normalized)</h2>
+      <div id="slope-box"></div>
+    </div>
+    <div class="card">
+      <h2>Derivatives Fuel & Funding</h2>
+      <div id="fuel-box"></div>
+    </div>
+    <div class="card">
+      <h2>Structure & Closed-Bar Triggers</h2>
+      <div id="struct-box"></div>
+    </div>
+  </section>
+
+  <script>
+    const fmtUSD = (v) => "$" + Number(v).toLocaleString("en-US", { maximumFractionDigits: 2 });
+    const clsSign = (v) => (v > 0 ? "pos" : v < 0 ? "neg" : "");
+
+    async function loadBoard() {
+      const res = await fetch("./data/board_state.json?t=" + Date.now());
+      const d = await res.json();
+      const s = d.summary;
+      const st = d.structure;
+
+      document.getElementById("meta-line").textContent =
+        `Closed 4H Bar: ${d.meta.last_closed_bar_myt} (${d.meta.last_closed_bar_utc}) · ${d.meta.sources.spot} + ${d.meta.sources.perp}`;
+
+      document.getElementById("spot-price").textContent = fmtUSD(s.price);
+      const p24 = document.getElementById("price-24h");
+      p24.textContent = `${s.price_24h_pct >= 0 ? "+" : ""}${s.price_24h_pct}% (24H)`;
+      p24.className = "price-sub " + clsSign(s.price_24h_pct);
+
+      document.getElementById("div-line").textContent = "Lie Detector: " + s.divergence_status;
+      document.getElementById("posture-line").textContent = s.posture;
+
+      const rb = document.getElementById("regime-badge");
+      rb.textContent = s.regime;
+      const banner = document.getElementById("regime-banner");
+      if (s.regime.includes("MARKUP") || s.regime.includes("ACCUMULATION")) {
+        rb.className = "badge b-green";
+        banner.style.borderLeftColor = "var(--green)";
+      } else if (s.regime.includes("DISTRIBUTION")) {
+        rb.className = "badge b-amber";
+        banner.style.borderLeftColor = "var(--amber)";
+      } else {
+        rb.className = "badge b-red";
+        banner.style.borderLeftColor = "var(--red)";
+      }
+
+      document.getElementById("dist-list").innerHTML = d.distribution_matrix.map(r => `
+        <div class="row-item">
+          <div class="row-top">
+            <strong>${r.tranche} · ${r.role}</strong>
+            <span class="badge ${r.status === 'TRIGGERED' ? 'b-red' : 'b-muted'}">${r.status}</span>
+          </div>
+          <div class="row-desc">${r.rule}</div>
+        </div>
+      `).join("");
+
+      document.getElementById("reentry-list").innerHTML = d.reentry_gates.map(g => `
+        <div class="row-item">
+          <div class="row-top">
+            <strong>${g.gate}</strong>
+            <span class="badge ${g.status === 'PASS' ? 'b-green' : 'b-muted'}">${g.status}</span>
+          </div>
+          <div class="row-desc">${g.detail}</div>
+        </div>
+      `).join("");
+
+      const m7 = d.slopes.d7, m30 = d.slopes.d30;
+      document.getElementById("slope-box").innerHTML = `
+        <div class="kv"><span>7D Spot CVD Slope</span><span class="${clsSign(m7.spot_cvd_slope_norm)}">${m7.spot_cvd_slope_norm > 0 ? "+" : ""}${m7.spot_cvd_slope_norm} (${m7.spot_delta_sum_m > 0 ? "+" : ""}${m7.spot_delta_sum_m}M)</span></div>
+        <div class="kv"><span>7D Perp CVD Slope</span><span class="${clsSign(m7.perp_cvd_slope_norm)}">${m7.perp_cvd_slope_norm > 0 ? "+" : ""}${m7.perp_cvd_slope_norm} (${m7.perp_delta_sum_m > 0 ? "+" : ""}${m7.perp_delta_sum_m}M)</span></div>
+        <div class="kv"><span>30D Spot CVD Slope</span><span class="${clsSign(m30.spot_cvd_slope_norm)}">${m30.spot_cvd_slope_norm > 0 ? "+" : ""}${m30.spot_cvd_slope_norm} (${m30.spot_delta_sum_m > 0 ? "+" : ""}${m30.spot_delta_sum_m}M)</span></div>
+        <div class="kv"><span>30D Perp CVD Slope</span><span class="${clsSign(m30.perp_cvd_slope_norm)}">${m30.perp_cvd_slope_norm > 0 ? "+" : ""}${m30.perp_cvd_slope_norm} (${m30.perp_delta_sum_m > 0 ? "+" : ""}${m30.perp_delta_sum_m}M)</span></div>
+      `;
+
+      document.getElementById("fuel-box").innerHTML = `
+        <div class="kv"><span>OKX Perp OI</span><span>$${s.oi_usd_b.toFixed(3)}B</span></div>
+        <div class="kv"><span>OI Change (24H / 7D)</span><span class="${clsSign(s.oi_24h_pct)}">${s.oi_24h_pct >= 0 ? "+" : ""}${s.oi_24h_pct}% / ${m7.oi_change_pct >= 0 ? "+" : ""}${m7.oi_change_pct}%</span></div>
+        <div class="kv"><span>OI Quadrant</span><span class="warn">${s.oi_quadrant}</span></div>
+        <div class="kv"><span>Funding (Curr / 7D Ann.)</span><span>${d.funding.annualized_current_pct >= 0 ? "+" : ""}${d.funding.annualized_current_pct}% / ${d.funding.annualized_7d_pct >= 0 ? "+" : ""}${d.funding.annualized_7d_pct}%</span></div>
+      `;
+
+      document.getElementById("struct-box").innerHTML = `
+        <div class="kv"><span>30D VAH / POC / VAL</span><span>${fmtUSD(st.vp_30d.vah)} / ${fmtUSD(st.vp_30d.poc)} / ${fmtUSD(st.vp_30d.val)}</span></div>
+        <div class="kv"><span>90D AVWAP (High / Low)</span><span>${fmtUSD(st.avwap_from_90d_high)} / ${fmtUSD(st.avwap_from_90d_low)}</span></div>
+        <div class="kv"><span>Bearish SFP (3-Bar)</span><span class="${st.bearish_sfp_3bar ? 'neg' : ''}">${st.bearish_sfp_3bar ? "YES" : "NO"}</span></div>
+        <div class="kv"><span>Bullish Reclaim (3-Bar)</span><span class="${st.bullish_reclaim_3bar ? 'pos' : ''}">${st.bullish_reclaim_3bar ? "YES" : "NO"}</span></div>
+        <div class="kv"><span>Effort No Result (Vol/Eff)</span><span class="${st.ewr_active ? 'warn' : ''}">${st.ewr_active ? "ACTIVE" : "LOW"} (${st.last_vol_ratio}x / ${st.last_efficiency})</span></div>
+      `;
+
+      const ser = d.series;
+      const traces = [
+        { x: ser.timestamps, y: ser.close, name: "BTC Spot ($)", type: "scatter", mode: "lines", line: { color: "#e6edf7", width: 2 }, yaxis: "y1" },
+        { x: ser.timestamps, y: ser.spot_cvd_m, name: "Spot CVD ($M)", type: "scatter", mode: "lines", line: { color: "#16c784", width: 2 }, yaxis: "y2" },
+        { x: ser.timestamps, y: ser.perp_cvd_m, name: "Perp CVD ($M)", type: "scatter", mode: "lines", line: { color: "#f5b942", width: 1.8, dash: "dot" }, yaxis: "y2" },
+        { x: ser.timestamps, y: ser.oi_b, name: "OKX OI ($B)", type: "scatter", mode: "lines", fill: "tozeroy", line: { color: "#3b82f6", width: 1.5 }, fillcolor: "rgba(59,130,246,0.12)", yaxis: "y3" }
+      ];
+
+      const layout = {
+        paper_bgcolor: "#131a26",
+        plot_bgcolor: "#131a26",
+        font: { color: "#8b9bb4", size: 11 },
+        margin: { l: 55, r: 15, t: 30, b: 35 },
+        legend: { orientation: "h", y: 1.07, x: 0 },
+        hovermode: "x unified",
+        xaxis: { gridcolor: "#1e293b", showgrid: true },
+        yaxis:  { domain: [0.58, 1.00], title: "BTC ($)", gridcolor: "#1e293b" },
+        yaxis2: { domain: [0.24, 0.52], title: "30D CVD ($M)", gridcolor: "#1e293b", zerolinecolor: "#334155" },
+        yaxis3: { domain: [0.00, 0.19], title: "OI ($B)", gridcolor: "#1e293b" },
+        shapes: [
+          { type: "line", xref: "paper", x0: 0, x1: 1, yref: "y1", y0: st.vp_30d.vah, y1: st.vp_30d.vah, line: { color: "rgba(234,57,67,0.5)", width: 1, dash: "dash" } },
+          { type: "line", xref: "paper", x0: 0, x1: 1, yref: "y1", y0: st.vp_30d.poc, y1: st.vp_30d.poc, line: { color: "rgba(245,185,66,0.5)", width: 1, dash: "dot" } },
+          { type: "line", xref: "paper", x0: 0, x1: 1, yref: "y1", y0: st.vp_30d.val, y1: st.vp_30d.val, line: { color: "rgba(22,199,132,0.5)", width: 1, dash: "dash" } }
+        ]
+      };
+      Plotly.newPlot("flow-chart", traces, layout, { responsive: true, displayModeBar: false });
+
+      document.getElementById("copy-btn").onclick = async () => {
+        const mdRes = await fetch("./data/snapshot.md?t=" + Date.now());
+        const mdText = await mdRes.text();
+        await navigator.clipboard.writeText(mdText);
+        document.getElementById("copy-btn").textContent = "Copied!";
+        setTimeout(() => document.getElementById("copy-btn").textContent = "Copy AI Snapshot", 1800);
+      };
+    }
+
+    loadBoard().catch(err => {
+      document.getElementById("meta-line").textContent = "Error loading board_state.json: " + err.message;
+    });
+  </script>
+</body>
+</html>

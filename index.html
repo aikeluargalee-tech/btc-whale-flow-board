@@ -170,6 +170,26 @@
       word-break: break-word;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
+    .plain-english {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: rgba(59, 130, 246, 0.08);
+      border: 1px solid rgba(59, 130, 246, 0.28);
+      border-left: 3px solid var(--blue);
+      border-radius: 6px;
+      font-size: 0.84rem;
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .plain-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--blue);
+      margin-bottom: 4px;
+    }
     #chart-wrap {
       background: var(--card);
       border: 1px solid var(--border);
@@ -218,6 +238,10 @@
       <summary id="snap-summary">View AI Snapshot</summary>
       <pre class="snap-pre" id="snap-preview">Loading snapshot...</pre>
     </details>
+    <div class="plain-english">
+      <span class="plain-label">In Plain English</span>
+      <span id="plain-english-text">Translating market data...</span>
+    </div>
   </section>
 
   <section class="grid-2">
@@ -322,6 +346,50 @@
 
       document.getElementById("summary-text").textContent =
         `${s.divergence_status} (7D Spot ${fmtSigned(m7.spot_delta_sum_m, "M")}, Perp ${fmtSigned(m7.perp_delta_sum_m, "M")}) with ${s.oi_quadrant.toLowerCase()} (OI ${fmtSigned(s.oi_24h_pct, "%")} 24H, funding ${fmtSigned(d.funding.annualized_current_pct, "%")} ann.). ${exitPhrase} ${reentryPhrase}`;
+
+      let plainWhat = "Real Bitcoin holders are selling and the price is trending down, so trying to catch the falling knife right now is risky.";
+      if (s.regime.includes("MARKUP")) {
+        plainWhat = "Buyers are actively buying real Bitcoin (not just leveraged bets), pushing the price up in a healthy trend.";
+      } else if (s.regime.includes("DISTRIBUTION")) {
+        plainWhat = "The price is near recent highs, but leveraged traders are doing the buying while real Bitcoin holders are quietly selling into strength — a classic warning sign of a local top.";
+      } else if (s.regime.includes("ACCUMULATION")) {
+        plainWhat = "Selling pressure is fading near recent lows and real Bitcoin buyers are starting to step back in to absorb the dip.";
+      }
+
+      let plainLeverage = "Traders are piling into fresh short bets against Bitcoin";
+      if (s.oi_quadrant === "NEW LONGS PILING IN") {
+        plainLeverage = "Traders are opening fresh leveraged long bets";
+      } else if (s.oi_quadrant === "SHORT COVERING / SQUEEZE") {
+        plainLeverage = "Short sellers are being forced to close their bets";
+      } else if (s.oi_quadrant === "LONG FLUSH / DELEVERAGING") {
+        plainLeverage = "Over-leveraged buyers are being flushed out of the market";
+      }
+
+      const fundAnn = d.funding.annualized_current_pct;
+      let plainFunding = "with moderate leverage activity.";
+      if (fundAnn > 20) {
+        plainFunding = "and borrowing costs for longs are overheated (the crowd is overly greedy).";
+      } else if (fundAnn >= -5 && fundAnn <= 10) {
+        plainFunding = "and leverage heat has cooled back to normal.";
+      } else if (fundAnn < -5) {
+        plainFunding = "and traders are heavily pessimistic (paying extra to bet on a drop).";
+      }
+
+      let plainBottomLine = "Bottom line: Stay defensive in cash/USDT and wait for selling to exhaust and real spot buyers to return before buying the dip.";
+      if (s.regime.includes("MARKUP")) {
+        plainBottomLine = "Bottom line: Hold existing Bitcoin — don't sell early while real spot buyers are in control.";
+      } else if (s.regime.includes("DISTRIBUTION")) {
+        plainBottomLine = "Bottom line: Consider taking partial profits in stages instead of chasing higher prices.";
+      } else if (s.regime.includes("ACCUMULATION")) {
+        plainBottomLine = waitingGates.length === 0
+          ? "Bottom line: All 4 safety checks are green — conditions are favorable to start scaling back in."
+          : "Bottom line: Watch closely for a confirmed bounce, but wait until the remaining safety checks turn green before buying.";
+      } else if (triggeredExits.length > 0) {
+        plainBottomLine = "Bottom line: Stay defensive in cash/USDT (a sell signal is active) and wait for real spot buyers to return before buying the dip.";
+      }
+
+      document.getElementById("plain-english-text").textContent =
+        `${plainWhat} ${plainLeverage}, ${plainFunding} ${plainBottomLine}`;
 
       document.getElementById("snap-summary").textContent = `View Pack #${d.meta.pack_number ?? "-"} Snapshot`;
       const snapDetails = document.getElementById("snap-details");

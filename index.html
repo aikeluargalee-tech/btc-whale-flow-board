@@ -47,8 +47,16 @@
       border-radius: 6px;
       font-size: 0.8rem;
       cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
     }
     .btn:hover { background: #293850; }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
     .banner {
       background: var(--card);
       border: 1px solid var(--border);
@@ -147,7 +155,10 @@
       <h1>BTC WHALE-FLOW BOARD</h1>
       <div class="meta" id="meta-line">Loading closed 4H telemetry...</div>
     </div>
-    <button class="btn" id="copy-btn">Copy AI Snapshot</button>
+    <div class="header-actions">
+      <a class="btn" href="https://github.com/aikeluargalee-tech/btc-whale-flow-board/actions/workflows/update_board.yml" target="_blank" rel="noopener noreferrer">Run Workflow ↗</a>
+      <button class="btn" id="copy-btn">Copy AI Snapshot</button>
+    </div>
   </header>
 
   <section class="banner" id="regime-banner">
@@ -205,7 +216,7 @@
       const st = d.structure;
 
       document.getElementById("meta-line").textContent =
-        `Closed 4H Bar: ${d.meta.last_closed_bar_myt} (${d.meta.last_closed_bar_utc}) · ${d.meta.sources.spot} + ${d.meta.sources.perp}`;
+        `Pack #${d.meta.pack_number ?? "-"} · Closed 4H Bar: ${d.meta.last_closed_bar_myt} (${d.meta.last_closed_bar_utc}) · ${d.meta.sources.spot} + ${d.meta.sources.perp}`;
 
       document.getElementById("spot-price").textContent = fmtUSD(s.price);
       const p24 = document.getElementById("price-24h");

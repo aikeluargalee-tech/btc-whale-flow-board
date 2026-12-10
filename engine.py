@@ -280,6 +280,20 @@ def sanitize(obj: Any) -> Any:
     return obj
 
 
+def next_pack_number() -> int:
+    """Read previous pack_number from board_state.json and increment by 1 (starts at 1)."""
+    if STATE_FILE.exists():
+        try:
+            with open(STATE_FILE, "r", encoding="utf-8") as fh:
+                prev_state = json.load(fh)
+            prev_pack = prev_state.get("meta", {}).get("pack_number")
+            if isinstance(prev_pack, int) and prev_pack >= 1:
+                return prev_pack + 1
+        except Exception:
+            pass
+    return 1
+
+
 def build_board(smoke: bool = False) -> Dict[str, Any]:
     spot_bars = fetch_binance_spot_4h(limit=600)
     if len(spot_bars) < 200:
@@ -497,6 +511,7 @@ def build_board(smoke: bool = False) -> Dict[str, Any]:
     last_close_dt_utc = datetime.fromtimestamp(last["close_ts"] / 1000.0, tz=timezone.utc)
     last_close_dt_myt = last_close_dt_utc.astimezone(MYT)
     now_utc = datetime.now(timezone.utc)
+    pack_number = next_pack_number()
 
     # Compact chart series (last 180 closed 4H bars = 30D)
     series = {
@@ -512,6 +527,7 @@ def build_board(smoke: bool = False) -> Dict[str, Any]:
 
     state = {
         "meta": {
+            "pack_number": pack_number,
             "generated_utc": now_utc.strftime("%Y-%m-%d %H:%M UTC"),
             "generated_myt": now_utc.astimezone(MYT).strftime("%Y-%m-%d %H:%M MYT"),
             "last_closed_bar_utc": last_close_dt_utc.strftime("%Y-%m-%d %H:%M UTC"),
@@ -562,7 +578,7 @@ def render_markdown_snapshot(state: Dict[str, Any]) -> str:
     st = state["structure"]
     f = state["funding"]
     lines = [
-        f"# BTC WHALE-FLOW SNAPSHOT — {state['meta']['last_closed_bar_utc']} ({state['meta']['last_closed_bar_myt']})",
+        f"# Pack #{state['meta'].get('pack_number', 1)} — BTC WHALE-FLOW SNAPSHOT — {state['meta']['last_closed_bar_utc']} ({state['meta']['last_closed_bar_myt']})",
         f"- **Spot Price:** ${s['price']:,.2f} ({s['price_24h_pct']:+.2f}% 24H)",
         f"- **Regime:** `{s['regime']}` | **Posture:** {s['posture']}",
         f"- **Lie Detector:** {s['divergence_status']}",

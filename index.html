@@ -135,6 +135,41 @@
       gap: 8px;
     }
     .row-desc { font-size: 0.77rem; color: var(--muted); }
+    .summary-card { margin-bottom: 14px; }
+    .summary-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 9px;
+    }
+    .summary-text {
+      font-size: 0.85rem;
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .snap-details {
+      margin-top: 9px;
+      border-top: 1px dashed rgba(35,47,69,0.7);
+      padding-top: 8px;
+    }
+    .snap-details summary {
+      font-size: 0.78rem;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .snap-pre {
+      margin-top: 8px;
+      padding: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
     #chart-wrap {
       background: var(--card);
       border: 1px solid var(--border);
@@ -173,6 +208,16 @@
       <span class="badge b-muted" id="regime-badge">--</span>
       <div class="meta" style="margin-top:6px" id="posture-line">--</div>
     </div>
+  </section>
+
+  <section class="card summary-card" id="summary-card">
+    <h2>Board Summary</h2>
+    <div class="summary-pills" id="summary-pills"></div>
+    <p class="summary-text" id="summary-text">Loading summary...</p>
+    <details class="snap-details" id="snap-details">
+      <summary id="snap-summary">View AI Snapshot</summary>
+      <pre class="snap-pre" id="snap-preview">Loading snapshot...</pre>
+    </details>
   </section>
 
   <section class="grid-2">
@@ -214,6 +259,7 @@
       const d = await res.json();
       const s = d.summary;
       const st = d.structure;
+      const m7 = d.slopes.d7, m30 = d.slopes.d30;
 
       document.getElementById("meta-line").textContent =
         `Pack #${d.meta.pack_number ?? "-"} · Closed 4H Bar: ${d.meta.last_closed_bar_myt} (${d.meta.last_closed_bar_utc}) · ${d.meta.sources.spot} + ${d.meta.sources.perp}`;
@@ -240,6 +286,54 @@
         banner.style.borderLeftColor = "var(--red)";
       }
 
+      const triggeredExits = d.distribution_matrix.filter(r => r.status === "TRIGGERED");
+      const passedGates = d.reentry_gates.filter(g => g.status === "PASS");
+      const waitingGates = d.reentry_gates.filter(g => g.status !== "PASS");
+
+      let vaZone = "Below 30D VAL";
+      let vaCls = "b-red";
+      if (s.price > st.vp_30d.vah) {
+        vaZone = "Above 30D VAH";
+        vaCls = "b-green";
+      } else if (s.price >= st.vp_30d.poc) {
+        vaZone = "Upper 30D VA (Above POC)";
+        vaCls = "b-green";
+      } else if (s.price >= st.vp_30d.val) {
+        vaZone = "Lower 30D VA (Below POC)";
+        vaCls = "b-amber";
+      }
+
+      const exitCls = triggeredExits.length > 0 ? "b-red" : "b-muted";
+      const gateCls = passedGates.length === d.reentry_gates.length ? "b-green" : passedGates.length >= 2 ? "b-amber" : "b-muted";
+
+      document.getElementById("summary-pills").innerHTML = `
+        <span class="badge ${exitCls}">Exit Triggers: ${triggeredExits.length}/${d.distribution_matrix.length}</span>
+        <span class="badge ${gateCls}">Re-Entry Gates: ${passedGates.length}/${d.reentry_gates.length}</span>
+        <span class="badge ${vaCls}">30D VA: ${vaZone}</span>
+      `;
+
+      const fmtSigned = (v, suffix = "") => `${v >= 0 ? "+" : ""}${v}${suffix}`;
+      const exitPhrase = triggeredExits.length
+        ? "Active exit: " + triggeredExits.map(r => r.tranche.split(" ").slice(0, 2).join(" ") + " (" + r.role + ")").join(", ") + "."
+        : "No distribution exits triggered.";
+      const reentryPhrase = waitingGates.length === 0
+        ? "All 4 re-entry gates passed."
+        : "Re-entry waiting on " + waitingGates.map(g => g.gate.replace(/^\d+\.\s*/, "")).join(" & ") + ".";
+
+      document.getElementById("summary-text").textContent =
+        `${s.divergence_status} (7D Spot ${fmtSigned(m7.spot_delta_sum_m, "M")}, Perp ${fmtSigned(m7.perp_delta_sum_m, "M")}) with ${s.oi_quadrant.toLowerCase()} (OI ${fmtSigned(s.oi_24h_pct, "%")} 24H, funding ${fmtSigned(d.funding.annualized_current_pct, "%")} ann.). ${exitPhrase} ${reentryPhrase}`;
+
+      document.getElementById("snap-summary").textContent = `View Pack #${d.meta.pack_number ?? "-"} Snapshot`;
+      const snapDetails = document.getElementById("snap-details");
+      let snapLoaded = false;
+      snapDetails.addEventListener("toggle", async () => {
+        if (snapDetails.open && !snapLoaded) {
+          const mdRes = await fetch("./data/snapshot.md?t=" + Date.now());
+          document.getElementById("snap-preview").textContent = await mdRes.text();
+          snapLoaded = true;
+        }
+      });
+
       document.getElementById("dist-list").innerHTML = d.distribution_matrix.map(r => `
         <div class="row-item">
           <div class="row-top">
@@ -260,7 +354,6 @@
         </div>
       `).join("");
 
-      const m7 = d.slopes.d7, m30 = d.slopes.d30;
       document.getElementById("slope-box").innerHTML = `
         <div class="kv"><span>7D Spot CVD Slope</span><span class="${clsSign(m7.spot_cvd_slope_norm)}">${m7.spot_cvd_slope_norm > 0 ? "+" : ""}${m7.spot_cvd_slope_norm} (${m7.spot_delta_sum_m > 0 ? "+" : ""}${m7.spot_delta_sum_m}M)</span></div>
         <div class="kv"><span>7D Perp CVD Slope</span><span class="${clsSign(m7.perp_cvd_slope_norm)}">${m7.perp_cvd_slope_norm > 0 ? "+" : ""}${m7.perp_cvd_slope_norm} (${m7.perp_delta_sum_m > 0 ? "+" : ""}${m7.perp_delta_sum_m}M)</span></div>

@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generated_utc": "2026-12-10 12:13 UTC",
-    "generated_myt": "2026-12-10 20:13 MYT",
+    "generated_utc": "2026-12-10 12:15 UTC",
+    "generated_myt": "2026-12-10 20:15 MYT",
     "last_closed_bar_utc": "2026-12-10 11:59 UTC",
     "last_closed_bar_myt": "2026-12-10 19:59 MYT",
     "sources": {
@@ -44,7 +44,7 @@
   "funding": {
     "current_8h_pct": 0.001,
     "avg_7d_8h_pct": -0.0,
-    "annualized_current_pct": 1.11,
+    "annualized_current_pct": 1.13,
     "annualized_7d_pct": -0.05
   },
   "structure": {
@@ -97,7 +97,7 @@
     {
       "gate": "2. Retail Heat Cooled",
       "status": "PASS",
-      "detail": "Funding Ann.: +1.11% (need <= +10%)"
+      "detail": "Funding Ann.: +1.13% (need <= +10%)"
     },
     {
       "gate": "3. Spot Absorption Inflection",

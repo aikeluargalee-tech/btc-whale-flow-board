@@ -4,7 +4,7 @@
 - **Lie Detector:** ALIGNED SPOT-LED SELLING
 - **7D Slopes (Norm):** Spot `-2.77` (-411.9M) | Perp `+0.06` (-252.8M) | Price `-11.78%`
 - **30D Slopes (Norm):** Spot `-0.70` (-778.6M) | Perp `-0.87` (-2944.0M) | Price `-34.11%`
-- **Derivatives Fuel:** OKX OI `$1.485B` (-5.19% 24H) | Quadrant: `LONG FLUSH / DELEVERAGING` | Funding Ann.: `+1.11%`
+- **Derivatives Fuel:** OKX OI `$1.485B` (-5.19% 24H) | Quadrant: `LONG FLUSH / DELEVERAGING` | Funding Ann.: `+1.13%`
 - **30D Structure:** VAH `$66,058` | POC `$60,389` | VAL `$47,918`
 - **90D Anchors:** AVWAP High `$66,005` | AVWAP Low `$46,348`
 - **Closed-Bar Triggers:** Bearish SFP `False` | Bullish Reclaim `False` | Effort-No-Result `False`
@@ -16,6 +16,6 @@
 
 ## 4-Stage Re-Entry Gate
 - **1. Leverage Flush:** `PASS` — OI 24H: -5.19% | OI 7D: -28.56%
-- **2. Retail Heat Cooled:** `PASS` — Funding Ann.: +1.11% (need <= +10%)
+- **2. Retail Heat Cooled:** `PASS` — Funding Ann.: +1.13% (need <= +10%)
 - **3. Spot Absorption Inflection:** `WAIT` — 7D Spot Slope: -2.77 vs 30D: -0.70
 - **4. Closed-Candle Reclaim:** `WAIT` — 5D Swing Low: $40,833 | Reclaim: NO

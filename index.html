@@ -190,6 +190,43 @@
       color: var(--blue);
       margin-bottom: 4px;
     }
+    .miner-strip {
+      margin-bottom: 14px;
+      padding: 10px 13px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px 12px;
+      border-left: 3px solid var(--muted);
+    }
+    .miner-strip-main {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 8px;
+      font-size: 0.82rem;
+      min-width: 0;
+    }
+    .miner-strip-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+    }
+    .miner-strip-detail {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .miner-strip-link {
+      font-size: 0.78rem;
+      color: var(--blue);
+      text-decoration: none;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+    .miner-strip-link:hover { text-decoration: underline; }
     #chart-wrap {
       background: var(--card);
       border: 1px solid var(--border);
@@ -211,6 +248,7 @@
       <div class="meta" id="meta-line">Loading closed 4H telemetry...</div>
     </div>
     <div class="header-actions">
+      <a class="btn" href="https://aikeluargalee-tech.github.io/btc-miner-context/" target="_blank" rel="noopener noreferrer">Miner Context ↗</a>
       <a class="btn" href="https://github.com/aikeluargalee-tech/btc-whale-flow-board/actions/workflows/update_board.yml" target="_blank" rel="noopener noreferrer">Run Workflow ↗</a>
       <button class="btn" id="copy-btn">Copy AI Snapshot</button>
     </div>
@@ -242,6 +280,15 @@
       <span class="plain-label">In Plain English</span>
       <span id="plain-english-text">Translating market data...</span>
     </div>
+  </section>
+
+  <section class="card miner-strip" id="miner-strip">
+    <div class="miner-strip-main">
+      <span class="miner-strip-label">Miner Supply Context (Secondary)</span>
+      <span class="badge b-muted" id="miner-badge">LOADING</span>
+      <span class="miner-strip-detail" id="miner-detail">Fetching btc-miner-context status...</span>
+    </div>
+    <a class="miner-strip-link" href="https://aikeluargalee-tech.github.io/btc-miner-context/" target="_blank" rel="noopener noreferrer">Open Miner Context ↗</a>
   </section>
 
   <section class="grid-2">
@@ -277,6 +324,121 @@
   <script>
     const fmtUSD = (v) => "$" + Number(v).toLocaleString("en-US", { maximumFractionDigits: 2 });
     const clsSign = (v) => (v > 0 ? "pos" : v < 0 ? "neg" : "");
+    const MINER_URL = "https://aikeluargalee-tech.github.io/btc-miner-context/";
+    const MINER_JSON_URL = "https://aikeluargalee-tech.github.io/btc-miner-context/miner_context.json";
+    let minerContextState = null;
+
+    function fmtUtcMyt(isoStr) {
+      const dt = new Date(isoStr);
+      if (Number.isNaN(dt.getTime())) return null;
+      const utcFmt = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "UTC",
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", hour12: false
+      }).formatToParts(dt).reduce((a, p) => (a[p.type] = p.value, a), {});
+      const mytFmt = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Singapore",
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", hour12: false
+      }).formatToParts(dt).reduce((a, p) => (a[p.type] = p.value, a), {});
+      return {
+        utc: `${utcFmt.year}-${utcFmt.month}-${utcFmt.day} ${utcFmt.hour}:${utcFmt.minute} UTC`,
+        myt: `${mytFmt.year}-${mytFmt.month}-${mytFmt.day} ${mytFmt.hour}:${mytFmt.minute} MYT`
+      };
+    }
+
+    function summarizeMinerContext(mc) {
+      const availObj = mc && typeof mc.available === "object" && mc.available ? mc.available : {};
+      const feedKeys = Object.keys(availObj);
+      const feedsOk = feedKeys.filter((k) => availObj[k] === true).length;
+      const errCount = mc && typeof mc.errors === "object" && mc.errors ? Object.keys(mc.errors).length : 0;
+      const expiresMs = mc && mc.expires_at ? Date.parse(mc.expires_at) : NaN;
+      const isExpired = Number.isFinite(expiresMs) && Date.now() > expiresMs;
+      const rawStatus = typeof mc.status === "string" ? mc.status : "UNKNOWN";
+      const isHealthy = rawStatus === "AVAILABLE" && errCount === 0 && !isExpired;
+      const salesText = (mc && mc.confirmed_current_sales_btc !== null && mc.confirmed_current_sales_btc !== undefined)
+        ? `${mc.confirmed_current_sales_btc} BTC`
+        : "None disclosed";
+      const filings = Number.isFinite(mc && mc.filings_checked) ? mc.filings_checked : "-";
+      const asOf = typeof mc.as_of === "string" ? mc.as_of : "-";
+      const genStamp = mc && mc.generated_at ? fmtUtcMyt(mc.generated_at) : null;
+      const expStamp = mc && mc.expires_at ? fmtUtcMyt(mc.expires_at) : null;
+      return {
+        rawStatus,
+        isExpired,
+        isHealthy,
+        feedSummary: feedKeys.length ? `${feedsOk}/${feedKeys.length}` : "-",
+        errCount,
+        filings,
+        asOf,
+        salesText,
+        genStamp,
+        expStamp
+      };
+    }
+
+    function formatMinerSnapshotBlock() {
+      if (!minerContextState) {
+        return `\n## Secondary Context: Miners (BTC Miner Context)\n- **Status:** \`UNAVAILABLE\` — Could not fetch \`miner_context.json\` (order-flow board unaffected).\n- **Board:** ${MINER_URL}\n`;
+      }
+      const m = summarizeMinerContext(minerContextState);
+      const freshLabel = m.isExpired ? "EXPIRED" : "FRESH";
+      const stampPart = m.genStamp ? ` | **Updated:** \`${m.genStamp.myt}\` (\`${m.genStamp.utc}\`)` : "";
+      return [
+        "",
+        "## Secondary Context: Miners (BTC Miner Context)",
+        `- **Status:** \`${m.rawStatus}\` (\`${freshLabel}\`) | **As Of:** \`${m.asOf}\` | **Feeds:** \`${m.feedSummary}\` | **Filings:** \`${m.filings}\`${stampPart}`,
+        `- **Confirmed Current Sales:** \`${m.salesText}\` — *Secondary daily supply context only; not a 4H trade trigger.*`,
+        `- **Board:** ${MINER_URL}`,
+        ""
+      ].join("\n");
+    }
+
+    async function loadMinerContext() {
+      const strip = document.getElementById("miner-strip");
+      const badge = document.getElementById("miner-badge");
+      const detail = document.getElementById("miner-detail");
+      try {
+        const res = await fetch(`${MINER_JSON_URL}?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        minerContextState = await res.json();
+        const m = summarizeMinerContext(minerContextState);
+        if (m.isHealthy) {
+          badge.className = "badge b-green";
+          badge.textContent = "FRESH";
+          strip.style.borderLeftColor = "var(--green)";
+        } else if (m.isExpired && m.rawStatus === "AVAILABLE") {
+          badge.className = "badge b-amber";
+          badge.textContent = "STALE / EXPIRED";
+          strip.style.borderLeftColor = "var(--amber)";
+        } else {
+          badge.className = "badge b-amber";
+          badge.textContent = m.rawStatus;
+          strip.style.borderLeftColor = "var(--amber)";
+        }
+        const parts = [
+          `As of ${m.asOf}`,
+          `Feeds ${m.feedSummary}`,
+          `${m.filings} filings checked`,
+          `Confirmed sales: ${m.salesText}`
+        ];
+        if (m.genStamp) parts.push(`Updated ${m.genStamp.myt} (${m.genStamp.utc})`);
+        if (m.isExpired && m.expStamp) parts.push(`Expired ${m.expStamp.myt} (${m.expStamp.utc})`);
+        detail.textContent = parts.join(" · ");
+      } catch (err) {
+        minerContextState = null;
+        badge.className = "badge b-muted";
+        badge.textContent = "UNAVAILABLE";
+        strip.style.borderLeftColor = "var(--muted)";
+        detail.textContent = `Could not load miner_context.json (${err.message}). Whale-Flow signals unaffected.`;
+      }
+    }
+
+    async function buildFullSnapshotText() {
+      const mdRes = await fetch("./data/snapshot.md?t=" + Date.now());
+      const mdText = await mdRes.text();
+      return mdText.trimEnd() + "\n" + formatMinerSnapshotBlock();
+    }
 
     async function loadBoard() {
       const res = await fetch("./data/board_state.json?t=" + Date.now());
@@ -396,8 +558,8 @@
       let snapLoaded = false;
       snapDetails.addEventListener("toggle", async () => {
         if (snapDetails.open && !snapLoaded) {
-          const mdRes = await fetch("./data/snapshot.md?t=" + Date.now());
-          document.getElementById("snap-preview").textContent = await mdRes.text();
+          await minerContextPromise;
+          document.getElementById("snap-preview").textContent = await buildFullSnapshotText();
           snapLoaded = true;
         }
       });
@@ -472,14 +634,15 @@
       Plotly.newPlot("flow-chart", traces, layout, { responsive: true, displayModeBar: false });
 
       document.getElementById("copy-btn").onclick = async () => {
-        const mdRes = await fetch("./data/snapshot.md?t=" + Date.now());
-        const mdText = await mdRes.text();
-        await navigator.clipboard.writeText(mdText);
+        await minerContextPromise;
+        const fullText = await buildFullSnapshotText();
+        await navigator.clipboard.writeText(fullText);
         document.getElementById("copy-btn").textContent = "Copied!";
         setTimeout(() => document.getElementById("copy-btn").textContent = "Copy AI Snapshot", 1800);
       };
     }
 
+    const minerContextPromise = loadMinerContext();
     loadBoard().catch(err => {
       document.getElementById("meta-line").textContent = "Error loading board_state.json: " + err.message;
     });

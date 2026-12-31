@@ -1,21 +1,21 @@
-# Pack #62 — BTC WHALE-FLOW SNAPSHOT — 2026-12-31 03:59 UTC (2026-12-31 11:59 MYT)
-- **Spot Price:** $51,128.10 (+6.75% 24H)
-- **Regime:** `MARKDOWN / CASCADE` | **Posture:** DEFENSIVE USDT — AVOID EARLY DIP-BUYING
-- **Lie Detector:** ALIGNED SPOT-LED SELLING
-- **7D Slopes (Norm):** Spot `-0.70` (+106.0M) | Perp `+0.26` (+346.6M) | Price `+6.92%`
-- **30D Slopes (Norm):** Spot `-0.68` (-207.7M) | Perp `-0.09` (-809.8M) | Price `-15.77%`
-- **Derivatives Fuel:** OKX OI `$1.745B` (+8.51% 24H) | Quadrant: `NEW LONGS PILING IN` | Funding Ann.: `+4.40%`
-- **30D Structure:** VAH `$50,994` | POC `$47,550` | VAL `$43,761`
-- **90D Anchors:** AVWAP High `$60,020` | AVWAP Low `$46,760`
-- **Closed-Bar Triggers:** Bearish SFP `False` | Bullish Reclaim `False` | Effort-No-Result `False`
+# Pack #63 — BTC WHALE-FLOW SNAPSHOT — 2026-12-31 15:59 UTC (2026-12-31 23:59 MYT)
+- **Spot Price:** $49,647.44 (+1.55% 24H)
+- **Regime:** `DISTRIBUTION` | **Posture:** SCALE OUT SWING BTC INTO STRENGTH / FAILED RETESTS
+- **Lie Detector:** NEUTRAL / CHOPPY FLOW
+- **7D Slopes (Norm):** Spot `-0.62` (+70.9M) | Perp `+0.35` (+171.3M) | Price `+2.66%`
+- **30D Slopes (Norm):** Spot `-0.63` (-241.7M) | Perp `-0.03` (-937.9M) | Price `-18.16%`
+- **Derivatives Fuel:** OKX OI `$1.733B` (+6.78% 24H) | Quadrant: `NEW LONGS PILING IN` | Funding Ann.: `+10.95%`
+- **30D Structure:** VAH `$50,818` | POC `$47,433` | VAL `$43,710`
+- **90D Anchors:** AVWAP High `$59,608` | AVWAP Low `$46,828`
+- **Closed-Bar Triggers:** Bearish SFP `True` | Bullish Reclaim `False` | Effort-No-Result `False`
 
 ## Distribution Exit Matrix
-- **Tranche 1 (25–30%) (Scale Into Strength):** `WAIT` — Price near/above 30D VAH ($50,994) + Spot lag / EWR / Hot Funding
-- **Tranche 2 (35–40%) (Sweep-and-Failure / POC Loss):** `WAIT` — Closed 4H Bearish SFP or close below 30D POC ($47,550) with Spot CVD <= 0
-- **Tranche 3 (Remaining) (Defensive Breakdown):** `WAIT` — Closed 4H below 30D VAL ($43,761) with 7D & 30D Spot CVD accelerating down
+- **Tranche 1 (25–30%) (Scale Into Strength):** `WAIT` — Price near/above 30D VAH ($50,818) + Spot lag / EWR / Hot Funding
+- **Tranche 2 (35–40%) (Sweep-and-Failure / POC Loss):** `TRIGGERED` — Closed 4H Bearish SFP or close below 30D POC ($47,433) with Spot CVD <= 0
+- **Tranche 3 (Remaining) (Defensive Breakdown):** `WAIT` — Closed 4H below 30D VAL ($43,710) with 7D & 30D Spot CVD accelerating down
 
 ## 4-Stage Re-Entry Gate
-- **1. Leverage Flush:** `WAIT` — OI 24H: +8.51% | OI 7D: +12.13%
-- **2. Retail Heat Cooled:** `PASS` — Funding Ann.: +4.40% (need <= +10%)
-- **3. Spot Absorption Inflection:** `WAIT` — 7D Spot Slope: -0.70 vs 30D: -0.68
+- **1. Leverage Flush:** `WAIT` — OI 24H: +6.78% | OI 7D: +5.51%
+- **2. Retail Heat Cooled:** `WAIT` — Funding Ann.: +10.95% (need <= +10%)
+- **3. Spot Absorption Inflection:** `WAIT` — 7D Spot Slope: -0.62 vs 30D: -0.63
 - **4. Closed-Candle Reclaim:** `WAIT` — 5D Swing Low: $47,676 | Reclaim: NO
